@@ -18,30 +18,12 @@
             <p>{{ total_applications }}</p>
         </div>
 
-        <div class="stat-card">
-            <h3>Applied</h3>
-            <p>{{ applied_count }}</p>
-        </div>
-
-        <div class="stat-card">
-            <h3>Interviewing</h3>
-            <p>{{ interviewing_count }}</p>
-        </div>
-
-        <div class="stat-card">
-            <h3>Rejected</h3>
-            <p>{{ rejected_count }}</p>
-        </div>
-            
-        <div class="stat-card">
-            <h3>Offered</h3>
-            <p>{{ offers_count }}</p>
-        </div>
-            
-        <div class="stat-card">
-            <h3>Saved</h3>
-            <p>{{ saved_count }}</p>
-        </div>
+        {% for status in status_data %}
+            <div class="stat-card">
+                <h3>{{ status.name }}</h3>
+                <p>{{ status.count }}</p>
+            </div>
+        {% endfor %}
     </div>
     
     <h2>Status Breakdown</h2>

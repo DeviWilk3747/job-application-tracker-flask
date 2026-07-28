@@ -219,60 +219,27 @@ def edit_application(application_id):
 
 @app.route("/dashboard")
 def dashboard():
-
-    # Counts how many total rows are in the application table
+    # Total number of applications
     cursor.execute("SELECT COUNT(*) FROM applications")
-    result = cursor.fetchone()
-    total_applications = result[0]
+    total_applications = cursor.fetchone()[0]
 
-    # Counts applications by status
-    cursor.execute(
-        "SELECT COUNT(*) FROM applications WHERE status = ?",
-        ("Applied",)
-    )
-    result = cursor.fetchone()
-    applied_count = result[0]
+    # Get counts per status - one query instead of five
+    cursor.execute("SELECT status, COUNT(*) FROM applications GROUP BY status")
+    rows = cursor.fetchall()
+    counts = dict(rows)
 
-    cursor.execute(
-        "SELECT COUNT(*) FROM applications WHERE status = ?",
-        ("Interviewing",)
-    )
-    result = cursor.fetchone()
-    interviewing_count = result[0]
-    
-    cursor.execute(
-        "SELECT COUNT(*) FROM applications WHERE status = ?",
-        ("Rejected",)
-    )
-    result = cursor.fetchone()
-    rejected_count = result[0]
+    all_statuses = ["Applied", "Interviewing", "Rejected", "Offer", "Saved"]
+    status_data = []
 
-    cursor.execute(
-        "SELECT COUNT(*) FROM applications WHERE status = ?",
-        ("Offer",)
-    )
-    result = cursor.fetchone()
-    offers_count = result[0]
-
-    cursor.execute(
-        "SELECT COUNT(*) FROM applications WHERE status = ?",
-        ("Saved",)
-    )
-    result = cursor.fetchone()
-    saved_count = result[0]
-
-    status_data = [
-        {"name": "Applied", "count": applied_count},
-        {"name": "Interviewing", "count": interviewing_count},
-        {"name": "Rejected", "count": rejected_count},
-        {"name": "Offered", "count": offers_count},
-        {"name": "Saved", "count": saved_count}
-    ]
-
-    max_count = max(applied_count, interviewing_count, rejected_count, offers_count, saved_count)
-
+    for status in all_statuses:
+        if status in counts:
+            count = counts[status]
+        else:
+            count = 0
+        status_data.append({"name": status, "count": count})
+        
     for status in status_data:
-        if max_count > 0:
+        if total_applications > 0:
             status["percentage"] = round(status["count"] / total_applications * 100, 1)
         else:
             status["percentage"] = 0
@@ -280,11 +247,6 @@ def dashboard():
     return render_template(
         "dashboard.html",
         total_applications=total_applications,
-        applied_count=applied_count,
-        interviewing_count=interviewing_count,
-        rejected_count=rejected_count,
-        offers_count=offers_count,
-        saved_count=saved_count,
         status_data=status_data
     )
 
