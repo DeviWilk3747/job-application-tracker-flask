@@ -70,25 +70,25 @@
         {% if applications %}
             {% for application, follow_up_status in applications %}
                 <div class="application-card">
-                    <p><strong>Company: </strong>{{ application[1] }}</p>
-                    <p><strong>Job Title: </strong>{{ application[2] }}</p>
-                    <p><strong>Location: </strong>{{ application[3] }}</p>
+                    <p><strong>Company: </strong>{{ application.company }}</p>
+                    <p><strong>Job Title: </strong>{{ application.job_title }}</p>
+                    <p><strong>Location: </strong>{{ application.location }}</p>
 
                     <p>
                         <strong>Job Link: </strong>
-                        <a href="{{ application[4] }}" target="_blank" rel="noopener noreferrer">View Job Posting</a>
+                        <a href="{{ application.job_link }}" target="_blank" rel="noopener noreferrer">View Job Posting</a>
                     </p>
 
-                    <p><strong>Date Applied: </strong>{{ application[5] }}</p>
+                    <p><strong>Date Applied: </strong>{{ application.date_applied }}</p>
                     <p>
                         <strong>Status: </strong>
                         <span class="status-badge
-                            {% if application[6] == 'Applied' %}status-applied{% endif %}
-                            {% if application[6] == 'Interviewing' %}status-interviewing{% endif %}
-                            {% if application[6] == 'Rejected' %}status-rejected{% endif %}
-                            {% if application[6] == 'Offer' %}status-offer{% endif %}
-                            {% if application[6] == 'Saved' %}status-saved{% endif %}">
-                        {{ application[6] }}
+                            {% if application.status == 'Applied' %}status-applied{% endif %}
+                            {% if application.status == 'Interviewing' %}status-interviewing{% endif %}
+                            {% if application.status == 'Rejected' %}status-rejected{% endif %}
+                            {% if application.status == 'Offer' %}status-offer{% endif %}
+                            {% if application.status == 'Saved' %}status-saved{% endif %}">
+                        {{ application.status }}
                         </span>
                     </p>
                     <p>
@@ -101,14 +101,14 @@
                         {{ follow_up_status }}
                         </span>
                     </p>
-                    <p><strong>Notes: </strong>{{ application[8] }}</p>
+                    <p><strong>Notes: </strong>{{ application.notes }}</p>
                 
                     <div class="card-actions">
-                        <a href="/edit-application/{{ application[0] }}" class="edit-link">Edit</a>
+                        <a href="/edit-application/{{ application.id }}" class="edit-link">Edit</a>
                     
                         <form 
 
-                            action="/delete-application/{{ application[0] }}" 
+                            action="/delete-application/{{ application.id }}" 
                             method="POST"
                             onsubmit="return confirm('Are you sure you want to delete this application?');"
                             >
