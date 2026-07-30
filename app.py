@@ -1,7 +1,7 @@
 import os
-import psycopg2
-from flask import Flask, g, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash
 from dotenv import load_dotenv
+from flask_sqlalchemy import SQLAlchemy
 from datetime import date
 
 load_dotenv() 
@@ -11,19 +11,30 @@ load_dotenv()
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
 
-def get_db():
-    """Return this request's database connection, creating it if needed."""
-    if "db" not in g:
-        g.db = psycopg2.connect(os.environ["DATABASE_URL"])
-    return g.db
+db = SQLAlchemy(app)
 
-@app.teardown_appcontext
-def close_db(exception):
-    """CLose the connection at the end of the request, if one was opened."""
-    db = g.pop("db", None)
-    if db is not None:
-        db.close()
+class Application(db.Model):
+    __tablename__ = "applications"
+
+    id = db.Column(db.Integer, primary_key=True)
+    company = db.Column(db.String(200), nullable=False)
+    job_title = db.Column(db.String(200), nullable=False)
+    location = db.Column(db.String(200))
+    job_link = db.Column(db.String(200))
+    date_applied = db.Column(db.Date, nullable=False)
+    status = db.Column(db.Text, nullable=False)
+    follow_up_date = db.Column(db.Date)
+    notes = db.Column(db.Text)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "status IN ('Applied', 'Interviewing', 'Rejected', 'Offer', 'Saved')",
+            name="applications_status_check"
+        ),
+    )
+
 
 # Home page route
 @app.route("/")
@@ -50,19 +61,20 @@ def add_application():
                 error="All fields required."
             )
 
-        connection = get_db()
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            INSERT INTO applications
-            (company, job_title, location, job_link, date_applied, status, follow_up_date, notes)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            """,
-            (company, job_title, location, job_link, date_applied, status, follow_up_date, notes)
+        
+        new_application = Application(
+            company=company,
+            job_title=job_title,
+            location=location,
+            job_link=job_link,
+            date_applied=date_applied,
+            status=status,
+            follow_up_date=follow_up_date,
+            notes=notes
         )
 
-        connection.commit()
-        cursor.close()
+        db.session.add(new_application)
+        db.session.commit()
 
         flash("Application added successfully!")
         return redirect(url_for("view_applications"))
@@ -77,50 +89,40 @@ def view_applications():
     search = request.args.get("search", "").strip()
     status = request.args.get("status", "").strip()
     sort = request.args.get("sort", "").strip()
-
-    connection = get_db()
-    cursor = connection.cursor()
-    query = ("SELECT * FROM applications")
-    conditions = []
-    parameters = []
+    query = Application.query
 
     if search:
         # Searches and displays applications entered
-        conditions.append("(company ILIKE %s OR job_title ILIKE %s)")
-        parameters.append(f"%{search}%")
-        parameters.append(f"%{search}%")
+        query = query.filter(
+            db.or_(
+                Application.company.ilike(f"%{search}%"),
+                Application.job_title.ilike(f"%{search}%")
+            )
+        )
 
     if status:
         # Displays applications based on status selected
-        conditions.append("status = %s")
-        parameters.append(status)
-
-    if conditions:
-        query += " WHERE " + " AND ".join(conditions)
+        query = query.filter_by(status=status)
     
     if sort == "date_applied_asc":
-        query += " ORDER BY date_applied ASC"
+        query = query.order_by(Application.date_applied.asc())
     
     elif sort == "date_applied_desc":
-        query += " ORDER BY date_applied DESC"
+        query = query.order_by(Application.date_applied.desc())
 
     elif sort == "follow_up_asc":
-        query += " ORDER BY follow_up_date ASC NULLS LAST"
+        query = query.order_by(Application.follow_up_date.asc().nullslast())
     
     elif sort == "follow_up_desc":
-        query += " ORDER BY follow_up_date DESC NULLS LAST"
+        query = query.order_by(Application.follow_up_date.desc().nullslast())
 
-    cursor.execute(query, parameters)
-
-    applications = cursor.fetchall()
-
-    cursor.close()
+    applications = query.all()
     today = date.today()
 
     applications_with_followups = []
 
     for application in applications:
-        follow_up_date = application[7]
+        follow_up_date = application.follow_up_date
 
         if not follow_up_date:
             follow_up_status = "No follow-up date"
@@ -138,25 +140,18 @@ def view_applications():
 
 @app.route("/delete-application/<int:application_id>", methods=["POST"])
 def delete_application(application_id):
-    connection = get_db()
-    cursor = connection.cursor()
-    cursor.execute(
-        """
-        DELETE FROM applications
-        WHERE id = %s
-        """,
-        (application_id,)
-    )
-    connection.commit()
-    cursor.close()
+    application = db.session.get(Application, application_id)
+    db.session.delete(application)
+    db.session.commit()
 
     flash("Application deleted successfully.")
     return redirect(url_for("view_applications"))
 
 @app.route("/edit-application/<int:application_id>", methods=["GET", "POST"])
 def edit_application(application_id):
-    # Retrieves submitted data
+
     if request.method == "POST":
+        # Read submitted form data
         company = request.form.get("company", "").strip()
         job_title = request.form.get("job_title", "").strip()
         location = request.form.get("location", "").strip() or None
@@ -171,77 +166,63 @@ def edit_application(application_id):
             return render_template(
                 "edit_application.html",
                 error="Company, job title, date applied, and status are required.",
-                application=(application_id, company, job_title, location, job_link, date_applied, status, follow_up_date, notes)
+                application=Application(
+                    id=application_id,
+                    company=company,
+                    job_title=job_title,
+                    location=location,
+                    job_link=job_link,
+                    date_applied=date_applied,
+                    status=status,
+                    follow_up_date=follow_up_date,
+                    notes=notes
+                )
             )
-        connection = get_db()
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            UPDATE applications
-            SET
-                company = %s,
-                job_title = %s,
-                location = %s,
-                job_link = %s,
-                date_applied = %s,
-                status = %s,
-                follow_up_date = %s,
-                notes = %s
-            WHERE id = %s
-            """,
-            (company, job_title, location, job_link, date_applied, status, follow_up_date, notes, application_id)
-        )
 
-        connection.commit()
-        cursor.close()
-        flash("Application updated successfully")
-        return redirect(url_for("view_applications"))
-    
-    # A GET request retrieves the current application for the form
-    if request.method == "GET":
-        connection = get_db()
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            SELECT * FROM applications
-            WHERE id = %s
-            """,
-            (application_id,)
-        )
+        # Update the existing record
+        application = db.session.get(Application, application_id)
 
-        application = cursor.fetchone()
-        cursor.close()
-
-        # Handles an ID that does not exist
         if application is None:
             return "Application not found", 404
 
-    # Send selected application to edit form    
+        application.company = company
+        application.job_title = job_title
+        application.location = location
+        application.job_link = job_link
+        application.date_applied = date_applied
+        application.status = status
+        application.follow_up_date = follow_up_date
+        application.notes = notes
+
+        db.session.commit()
+        flash("Application updated successfully")
+        return redirect(url_for("view_applications"))
+
+    # GET request: load the record so the form can display it
+    application = db.session.get(Application, application_id)
+
+    if application is None:
+        return "Application not found", 404
+
     return render_template("edit_application.html", application=application)
 
 @app.route("/dashboard")
 def dashboard():
     # Total number of applications
-    connection = get_db()
-    cursor = connection.cursor()
-    cursor.execute("SELECT COUNT(*) FROM applications")
-    total_applications = cursor.fetchone()[0]
+    total_applications = Application.query.count()
 
-    # Get counts per status - one query instead of five
-    cursor.execute("SELECT status, COUNT(*) FROM applications GROUP BY status")
-    rows = cursor.fetchall()
+    rows = (
+        db.session.query(Application.status, db.func.count(Application.id))
+        .group_by(Application.status)
+        .all()
+    )
     counts = dict(rows)
-
-    cursor.close()
 
     all_statuses = ["Applied", "Interviewing", "Rejected", "Offer", "Saved"]
     status_data = []
 
     for status in all_statuses:
-        if status in counts:
-            count = counts[status]
-        else:
-            count = 0
+        count = counts.get(status, 0)
         status_data.append({"name": status, "count": count})
         
     for status in status_data:
