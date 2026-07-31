@@ -3,6 +3,7 @@ from flask import Flask, render_template, request, redirect, url_for, flash
 from dotenv import load_dotenv
 from flask_sqlalchemy import SQLAlchemy
 from datetime import date
+from flask_migrate import Migrate
 
 load_dotenv() 
 
@@ -14,6 +15,8 @@ app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
 
 db = SQLAlchemy(app)
+
+migrate = Migrate(app, db)
 
 class Application(db.Model):
     __tablename__ = "applications"
@@ -27,6 +30,7 @@ class Application(db.Model):
     status = db.Column(db.Text, nullable=False)
     follow_up_date = db.Column(db.Date)
     notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
 
     __table_args__ = (
         db.CheckConstraint(
