@@ -1,51 +1,21 @@
-import os
-from flask import Flask, render_template, request, redirect, url_for, flash
-from dotenv import load_dotenv
-from flask_sqlalchemy import SQLAlchemy
 from datetime import date
-from flask_migrate import Migrate
 
-load_dotenv() 
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 
+from app import db
+from app.models import Application
 
-# Create Flask application
-app = Flask(__name__)
+# Routes for managin job applications. The name "applications" is the prefix
+# url_for() uses, e.g. url_for("applications.view_applications")
 
-app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
-
-db = SQLAlchemy(app)
-
-migrate = Migrate(app, db)
-
-class Application(db.Model):
-    __tablename__ = "applications"
-
-    id = db.Column(db.Integer, primary_key=True)
-    company = db.Column(db.String(200), nullable=False)
-    job_title = db.Column(db.String(200), nullable=False)
-    location = db.Column(db.String(200))
-    job_link = db.Column(db.String(200))
-    date_applied = db.Column(db.Date, nullable=False)
-    status = db.Column(db.Text, nullable=False)
-    follow_up_date = db.Column(db.Date)
-    notes = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, server_default=db.func.now())
-
-    __table_args__ = (
-        db.CheckConstraint(
-            "status IN ('Applied', 'Interviewing', 'Rejected', 'Offer', 'Saved')",
-            name="applications_status_check"
-        ),
-    )
-
+applications_bp = Blueprint("applications", __name__)
 
 # Home page route
-@app.route("/")
+@applications_bp.route("/")
 def home():
     return render_template("index.html")
 
-@app.route("/add-application", methods=["GET", "POST"])
+@applications_bp.route("/add-application", methods=["GET", "POST"])
 def add_application():
     if request.method == "POST":
 
@@ -81,11 +51,11 @@ def add_application():
         db.session.commit()
 
         flash("Application added successfully!")
-        return redirect(url_for("view_applications"))
+        return redirect(url_for("applications.view_applications"))
 
     return render_template("add_application.html")
     
-@app.route("/view-applications")
+@applications_bp.route("/view-applications")
 def view_applications():
 
     # URL Values
@@ -142,16 +112,16 @@ def view_applications():
 
     return render_template("view_applications.html", applications=applications_with_followups, search=search, status=status, sort=sort)
 
-@app.route("/delete-application/<int:application_id>", methods=["POST"])
+@applications_bp.route("/delete-application/<int:application_id>", methods=["POST"])
 def delete_application(application_id):
     application = db.session.get(Application, application_id)
     db.session.delete(application)
     db.session.commit()
 
     flash("Application deleted successfully.")
-    return redirect(url_for("view_applications"))
+    return redirect(url_for("applications.view_applications"))
 
-@app.route("/edit-application/<int:application_id>", methods=["GET", "POST"])
+@applications_bp.route("/edit-application/<int:application_id>", methods=["GET", "POST"])
 def edit_application(application_id):
 
     if request.method == "POST":
@@ -200,7 +170,7 @@ def edit_application(application_id):
 
         db.session.commit()
         flash("Application updated successfully")
-        return redirect(url_for("view_applications"))
+        return redirect(url_for("applications.view_applications"))
 
     # GET request: load the record so the form can display it
     application = db.session.get(Application, application_id)
@@ -210,7 +180,7 @@ def edit_application(application_id):
 
     return render_template("edit_application.html", application=application)
 
-@app.route("/dashboard")
+@applications_bp.route("/dashboard")
 def dashboard():
     # Total number of applications
     total_applications = Application.query.count()
@@ -240,7 +210,3 @@ def dashboard():
         total_applications=total_applications,
         status_data=status_data
     )
-
-# Run Flask server
-if __name__ == "__main__":
-    app.run(debug=True)

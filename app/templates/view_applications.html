@@ -17,7 +17,7 @@
         <section class="filter-panel">
             <h2>Find Applications</h2>
 
-            <form action="/view-applications" method="GET" class="filter-form">
+            <form action="{{ url_for('applications.view_applications') }}" method="GET" class="filter-form">
                 <div class="filter-grid">
                     <div class="form-group">
                         <label for="search">Search</label>
@@ -62,7 +62,7 @@
 
                 <div class="filter-actions">
                     <button type="submit" class="primary-button">Apply</button>
-                    <a href="/view-applications" class="secondary-link">Clear Filters</a>
+                    <a href="{{ url_for('applications.view_applications') }}" class="secondary-link">Clear Filters</a>
                 </div>
             </form>
         </section>
@@ -101,14 +101,13 @@
                         {{ follow_up_status }}
                         </span>
                     </p>
-                    <p><strong>Notes: </strong>{{ application.notes }}</p>
+                    <p><strong>Notes: </strong>{{ application.notes or '' }}</p>
                 
                     <div class="card-actions">
-                        <a href="/edit-application/{{ application.id }}" class="edit-link">Edit</a>
+                        <a href="{{url_for('applications.edit_application', application_id=application.id)}}" class="edit-link">Edit</a>
                     
                         <form 
-
-                            action="/delete-application/{{ application.id }}" 
+                            action="{{url_for('applications.delete_application', application_id=application.id)}}"
                             method="POST"
                             onsubmit="return confirm('Are you sure you want to delete this application?');"
                             >
