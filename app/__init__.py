@@ -26,6 +26,8 @@ def create_app(config_class=Config):
     # Imported here rather than at the top because routes import db from this
     # module, which would create a circular import
     from app.routes.applications import applications_bp
-    app.register_blueprint(applications_bp)
+    app.register_blueprint(applications_bp) 
+    from app.routes.api import api_bp
+    app.register_blueprint(api_bp)
 
     return app
