@@ -28,6 +28,33 @@ I later rebuilt the data layer to practice production patterns: migrating from S
 - View dashboard status breakdown chart with counts and percentages
 - Responsive layout for smaller screens
 
+## API Endpoints
+
+The application exposes a JSON REST API alongside the HTML interface.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/applications` | List all applications |
+| GET | `/api/applications/<id>` | Retrieve a single application |
+| POST | `/api/applications` | Create a new application |
+| PUT | `/api/applications/<id>` | Update an existing application |
+| DELETE | `/api/applications/<id>` | Delete an application |
+
+Validation errors return 400 with a descriptive message. Requests for records
+that do not exist return 404.
+
+Example request body for POST and PUT:
+
+    {
+      "company": "Amazon",
+      "job_title": "Software Development Engineer",
+      "location": "Seattle, WA",
+      "date_applied": "2026-07-24",
+      "status": "Applied",
+      "follow_up_date": "2026-08-01",
+      "notes": "Referred by a friend"
+    }
+
 ## Tech Stack
 - Python
 - Flask
@@ -40,6 +67,9 @@ I later rebuilt the data layer to practice production patterns: migrating from S
 - Jinja templating
 - Git and GitHub
 - Deployed on Render
+- Rest API (JSON)
+- Flask Blueprints
+- Flask-Migrate (Alembic)
 
 ## Screenshots
 ### Home Page
@@ -120,7 +150,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 Start the Flask application:
 
 ```bash
-python app.py
+python run.py
 ```
 
 Then open the following address in a browser:
@@ -143,6 +173,11 @@ http://127.0.0.1:5000
 - How to manage per-request database connections
 - How to keep secrets out of source control with environment variables
 - How to deploy a Flask app with a managed PostgreSQL database
+- How to build a REST API with JSON request and response bodies
+- How to use HTTP status codes correctly (200, 291, 400, 404)
+- How to validate incoming data and return meaningful error messages
+- How to structure a Flask app with an application facory and blueprints
+- How to version database schema changes with migrations
 
 ## Future Improvements
 - Add user authentication so multiple users can manage their own applications
@@ -164,3 +199,6 @@ http://127.0.0.1:5000
 - Added database constraints for valid status values and required fields
 - Replaced five per-status count queries with a single GROUP BY aggregation
 - Moved configuration and secrets into environment variables
+- Restructured the project using an application factory and blueprints
+- Added database migrations with Flask-Migrate
+- Added a JSON REST API covering all CRUD operations
