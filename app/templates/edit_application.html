@@ -11,7 +11,7 @@
         <p>{{ error }}</p>
     {% endif %}
 
-    <form action="/edit-application/{{ application.id }}" method="POST">
+    <form action="{{url_for('applications.edit_application', application_id=application.id)}}" method="POST">
         <div class="form-group">
             <label for="company">Company:</label>
             <input
@@ -94,7 +94,7 @@
 
         <button type="submit" class="primary-button">Edit Application</button>
         
-        <a href="/view-applications" class="secondary-link">Cancel</a>
+        <a href="{{ url_for('applications.view_applications') }}" class="secondary-link">Cancel</a>
     </form>
 
 {% endblock %}

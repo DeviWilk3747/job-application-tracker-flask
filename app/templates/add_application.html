@@ -12,7 +12,7 @@
         <p class="error-message">{{ error }}</p>
     {% endif %}
 
-    <form action="/add-application" method="POST">
+    <form action="{{ url_for('applications.add_application') }}" method="POST">
         <div class="form-group">
             <label for="company">Company:</label>
             <input

@@ -12,9 +12,9 @@
         </p>
 
         <div class="home-actions">
-            <a href="/add-application" class="home-button">Add Application</a>
-            <a href="/view-applications" class="home-button">View Applications</a>
-            <a href="/dashboard" class="home-button">Dashboard</a>
+            <a href="{{ url_for('applications.add_application') }}" class="home-button">Add Application</a>
+            <a href="{{ url_for('applications.view_applications') }}" class="home-button">View Applications</a>
+            <a href="{{ url_for('applications.dashboard') }}" class="home-button">Dashboard</a>
         </div>
     </section>
 
