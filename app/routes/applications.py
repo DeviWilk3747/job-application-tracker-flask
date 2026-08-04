@@ -5,6 +5,8 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from app import db
 from app.models import Application
 
+from app.auth_helpers import login_required
+
 # Routes for managin job applications. The name "applications" is the prefix
 # url_for() uses, e.g. url_for("applications.view_applications")
 
@@ -16,6 +18,7 @@ def home():
     return render_template("index.html")
 
 @applications_bp.route("/add-application", methods=["GET", "POST"])
+@login_required
 def add_application():
     if request.method == "POST":
 
@@ -56,6 +59,7 @@ def add_application():
     return render_template("add_application.html")
     
 @applications_bp.route("/view-applications")
+@login_required
 def view_applications():
 
     # URL Values
@@ -113,6 +117,7 @@ def view_applications():
     return render_template("view_applications.html", applications=applications_with_followups, search=search, status=status, sort=sort)
 
 @applications_bp.route("/delete-application/<int:application_id>", methods=["POST"])
+@login_required
 def delete_application(application_id):
     application = db.session.get(Application, application_id)
     db.session.delete(application)
@@ -122,6 +127,7 @@ def delete_application(application_id):
     return redirect(url_for("applications.view_applications"))
 
 @applications_bp.route("/edit-application/<int:application_id>", methods=["GET", "POST"])
+@login_required
 def edit_application(application_id):
 
     if request.method == "POST":
@@ -181,6 +187,7 @@ def edit_application(application_id):
     return render_template("edit_application.html", application=application)
 
 @applications_bp.route("/dashboard")
+@login_required
 def dashboard():
     # Total number of applications
     total_applications = Application.query.count()

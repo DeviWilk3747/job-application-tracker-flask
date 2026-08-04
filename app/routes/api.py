@@ -3,6 +3,7 @@ from datetime import date
 
 from app import db
 from app.models import Application
+from app.auth_helpers import api_login_required
 
 # JSON endpoints. url_prefix means every route here automatically starts with 
 # /api, so @api_bp.route("/applications") becomes /api/applications
@@ -26,12 +27,14 @@ def application_to_dict(application):
     }
 
 @api_bp.route("/applications", methods=["GET"])
+@api_login_required
 def list_applications():
     """Return every application as a JSON array."""
     applications = Application.query.all()
     return jsonify([application_to_dict(a) for a in applications])
 
 @api_bp.route("/applications/<int:application_id>", methods=["GET"])
+@api_login_required
 def get_application(application_id):
     """Return one applicaition by ID."""
     application = db.session.get(Application, application_id)
@@ -42,6 +45,7 @@ def get_application(application_id):
     return jsonify(application_to_dict(application))
 
 @api_bp.route("/applications", methods=["POST"])
+@api_login_required
 def create_application():
     """Create a new application from a JSON request body."""
     data = request.get_json()
@@ -87,6 +91,7 @@ def create_application():
     return jsonify(application_to_dict(application)), 201
 
 @api_bp.route("/applications/<int:application_id>", methods=["DELETE"])
+@api_login_required
 def api_delete_application(application_id):
     """Delete an application by ID."""
     application = db.session.get(Application, application_id)
@@ -100,6 +105,7 @@ def api_delete_application(application_id):
     return "", 204
 
 @api_bp.route("/applications/<int:application_id>", methods=["PUT"])
+@api_login_required
 def update_application(application_id):
     application = db.session.get(Application, application_id)
 

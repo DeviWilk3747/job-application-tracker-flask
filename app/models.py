@@ -52,4 +52,4 @@ class User(db.Model):
 
     def check_password(self, password):
         """Return True if the given password matches the stored hash."""
-        return check_password_hash(self.passord_hash, password)
+        return check_password_hash(self.password_hash, password)

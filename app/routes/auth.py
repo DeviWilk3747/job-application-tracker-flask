@@ -55,8 +55,29 @@ def register():
         session["user_id"] = user.id
 
         flash("Account created successfully.")
-        return redirect(url_for("application.dashboard"))
+        return redirect(url_for("applications.dashboard"))
     
     return render_template("register.html")
         
+@auth_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "").strip()
+
+        user = User.query.filter_by(email=email.lower()).first()
+
+        if user is None or not user.check_password(password):
+            return render_template("login.html", error="Invalid email or password.", email=email)
+
+        session["user_id"] = user.id
+        flash("Logged in successfully.")
+        return redirect(url_for("applications.dashboard"))
         
+    return render_template("login.html")
+
+@auth_bp.route("/logout")
+def logout():
+    session.clear()
+    flash("Logout successful")
+    return redirect(url_for("auth.login"))
