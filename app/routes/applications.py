@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 
 from app import db
 from app.models import Application
@@ -47,13 +47,14 @@ def add_application():
             date_applied=date_applied,
             status=status,
             follow_up_date=follow_up_date,
-            notes=notes
+            notes=notes,
+            user_id=session["user_id"]
         )
 
         db.session.add(new_application)
         db.session.commit()
 
-        flash("Application added successfully!")
+        flash("Application added successfully!", "success")
         return redirect(url_for("applications.view_applications"))
 
     return render_template("add_application.html")
@@ -67,7 +68,7 @@ def view_applications():
     search = request.args.get("search", "").strip()
     status = request.args.get("status", "").strip()
     sort = request.args.get("sort", "").strip()
-    query = Application.query
+    query = Application.query.filter_by(user_id=session["user_id"])
 
     if search:
         # Searches and displays applications entered
@@ -119,11 +120,14 @@ def view_applications():
 @applications_bp.route("/delete-application/<int:application_id>", methods=["POST"])
 @login_required
 def delete_application(application_id):
-    application = db.session.get(Application, application_id)
+    application = Application.query.filter_by(
+            id=application_id,
+            user_id=session["user_id"]
+        ).first()
     db.session.delete(application)
     db.session.commit()
 
-    flash("Application deleted successfully.")
+    flash("Application deleted successfully.", "success")
     return redirect(url_for("applications.view_applications"))
 
 @applications_bp.route("/edit-application/<int:application_id>", methods=["GET", "POST"])
@@ -160,7 +164,10 @@ def edit_application(application_id):
             )
 
         # Update the existing record
-        application = db.session.get(Application, application_id)
+        application = Application.query.filter_by(
+            id=application_id,
+            user_id=session["user_id"]
+        ).first()
 
         if application is None:
             return "Application not found", 404
@@ -175,11 +182,14 @@ def edit_application(application_id):
         application.notes = notes
 
         db.session.commit()
-        flash("Application updated successfully")
+        flash("Application updated successfully", "success")
         return redirect(url_for("applications.view_applications"))
 
     # GET request: load the record so the form can display it
-    application = db.session.get(Application, application_id)
+    application = Application.query.filter_by(
+            id=application_id,
+            user_id=session["user_id"]
+        ).first()
 
     if application is None:
         return "Application not found", 404
@@ -190,10 +200,11 @@ def edit_application(application_id):
 @login_required
 def dashboard():
     # Total number of applications
-    total_applications = Application.query.count()
+    total_applications = Application.query.filter_by(user_id=session["user_id"]).count()
 
     rows = (
         db.session.query(Application.status, db.func.count(Application.id))
+        .filter_by(user_id=session["user_id"])
         .group_by(Application.status)
         .all()
     )

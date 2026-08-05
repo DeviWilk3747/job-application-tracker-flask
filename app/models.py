@@ -10,7 +10,7 @@ class Application(db.Model):
     __tablename__ = "applications"
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     company = db.Column(db.String(200), nullable=False)
     job_title = db.Column(db.String(200), nullable=False)
     location = db.Column(db.String(200))

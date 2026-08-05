@@ -54,7 +54,7 @@ def register():
         # Log them in by storing their ID in the signed session cookie
         session["user_id"] = user.id
 
-        flash("Account created successfully.")
+        flash("Account created successfully.", "success")
         return redirect(url_for("applications.dashboard"))
     
     return render_template("register.html")
@@ -71,7 +71,7 @@ def login():
             return render_template("login.html", error="Invalid email or password.", email=email)
 
         session["user_id"] = user.id
-        flash("Logged in successfully.")
+        flash("Logged in successfully.", "success")
         return redirect(url_for("applications.dashboard"))
         
     return render_template("login.html")
@@ -79,5 +79,5 @@ def login():
 @auth_bp.route("/logout")
 def logout():
     session.clear()
-    flash("Logout successful")
+    flash("Logout successful.", "success")
     return redirect(url_for("auth.login"))

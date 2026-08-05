@@ -6,13 +6,6 @@
 {% block content %}
 
         <h1>Applications</h1>
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                {% for message in messages %}
-                    <p class="success-message">{{ message }}</p>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
 
         <section class="filter-panel">
             <h2>Find Applications</h2>

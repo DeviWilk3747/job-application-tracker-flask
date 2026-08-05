@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from datetime import date
 
 from app import db
@@ -30,14 +30,17 @@ def application_to_dict(application):
 @api_login_required
 def list_applications():
     """Return every application as a JSON array."""
-    applications = Application.query.all()
+    applications = Application.query.filter_by(user_id=session["user_id"]).all()
     return jsonify([application_to_dict(a) for a in applications])
 
 @api_bp.route("/applications/<int:application_id>", methods=["GET"])
 @api_login_required
 def get_application(application_id):
     """Return one applicaition by ID."""
-    application = db.session.get(Application, application_id)
+    application = Application.query.filter_by(
+            id=application_id,
+            user_id=session["user_id"]
+        ).first()
 
     if application is None:
         return jsonify({"error": "Application not found"}), 404
@@ -82,7 +85,8 @@ def create_application():
         date_applied=date_applied,
         status=data["status"],
         follow_up_date=follow_up_date,
-        notes=data.get("notes")
+        notes=data.get("notes"),
+        user_id=session["user_id"]
     )
 
     db.session.add(application)
@@ -94,7 +98,10 @@ def create_application():
 @api_login_required
 def api_delete_application(application_id):
     """Delete an application by ID."""
-    application = db.session.get(Application, application_id)
+    application = Application.query.filter_by(
+            id=application_id,
+            user_id=session["user_id"]
+        ).first()
 
     if application is None:
         return jsonify({"error": "Application not found."}), 404
@@ -107,7 +114,10 @@ def api_delete_application(application_id):
 @api_bp.route("/applications/<int:application_id>", methods=["PUT"])
 @api_login_required
 def update_application(application_id):
-    application = db.session.get(Application, application_id)
+    application = Application.query.filter_by(
+            id=application_id,
+            user_id=session["user_id"]
+        ).first()
 
     if application is None:
         return jsonify({"error": "Application not found."}), 404
