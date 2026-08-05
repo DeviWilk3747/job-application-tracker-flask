@@ -74,3 +74,27 @@ def test_user_cannot_see_another_users_applications(auth_client, other_client):
     # And fetching it directly should look like it doesn't exist
     response = auth_client.get(f"/api/applications/{other_id}")
     assert response.status_code == 404
+
+def test_PUT_updates_application(auth_client):
+    """A PUT updates the record and the change persists."""
+    response = auth_client.post("/api/applications", json={
+        "company": "Stripe",
+        "job_title": "Backend Engineer",
+        "date_applied": "2026-08-01",
+        "status": "Applied"
+    })
+    applications_id = response.get_json()["id"]
+
+    response = auth_client.put(f"/api/applications/{applications_id}", json={
+        "company": "Stripe",
+        "job_title": "Senior Backend Engineer",
+        "date_applied": "2026-08-01",
+        "status": "Interviewing"
+    })
+    assert response.status_code == 200
+
+    response = auth_client.get(f"/api/applications/{applications_id}")
+    data = response.get_json()
+
+    assert data["job_title"] == "Senior Backend Engineer"
+    assert data["status"] == "Interviewing"
