@@ -3,6 +3,8 @@
 ## Live Demo
 https://job-application-tracker-flask.onrender.com
 
+Try the app with: demo@example.com / DemoPass123
+
 ## Overview
 The Job Application Tracker is a Flask web application that helps users organize and track job applications, application statuses, follow-up dates, job links, and notes.
 
@@ -27,6 +29,7 @@ I later rebuilt the data layer to practice production patterns: migrating from S
 - View dashboard statistics
 - View dashboard status breakdown chart with counts and percentages
 - Responsive layout for smaller screens
+- User registration, login, per-user data isolation
 
 ## API Endpoints
 
@@ -67,22 +70,30 @@ Example request body for POST and PUT:
 - Jinja templating
 - Git and GitHub
 - Deployed on Render
-- Rest API (JSON)
+- REST API (JSON)
 - Flask Blueprints
 - Flask-Migrate (Alembic)
+- Werkzeug password hashing
+- Flask sessions
 
 ## Screenshots
 ### Home Page
-![Home Page](screenshots/home.png)
+![Home Page](screenshots/Home-page.png)
 
 ### Add Application
-![Add Application](screenshots/add-application.png)
+![Add Application](screenshots/Add-Application.png)
 
 ### View Applications
-![View Applications](screenshots/view-applications.png)
+![View Applications](screenshots/View-Applications.png)
 
 ### Dashboard
-![Dashboard](screenshots/dashboard.png)
+![Dashboard](screenshots/Application-Dashboard.png)
+
+### Login
+![Login](screenshots/Login-page.png)
+
+### Create Account
+![Create Account](screenshots/Create-Account.png)
 
 ## Installation
 Clone the repository:
@@ -130,7 +141,7 @@ createdb job_tracker
 Create the table:
 
 ```bash
-psql -d job_tracker -f schema.sql
+createdb job_tracker
 ```
 
 Create a `.env` file in the project root:
@@ -139,6 +150,7 @@ Create a `.env` file in the project root:
 DATABASE_URL=postgresql://youruser@localhost:5432/job_tracker
 SECRET_KEY=your-secret-key
 ```
+flask db upgrade
 
 Generate a secret key with:
 
@@ -174,13 +186,13 @@ http://127.0.0.1:5000
 - How to keep secrets out of source control with environment variables
 - How to deploy a Flask app with a managed PostgreSQL database
 - How to build a REST API with JSON request and response bodies
-- How to use HTTP status codes correctly (200, 291, 400, 404)
+- How to use HTTP status codes correctly (200, 291, 400, 404, 201)
 - How to validate incoming data and return meaningful error messages
-- How to structure a Flask app with an application facory and blueprints
+- How to structure a Flask app with an application factory and blueprints
 - How to version database schema changes with migrations
+- Password hashing, session-based authentication, authorization vs authentication, protecting routes with decorators
 
 ## Future Improvements
-- Add user authentication so multiple users can manage their own applications
 - Add email or notification reminders for follow-up dates
 - Add pagination for larger application lists
 - Add application analytics by month and status
@@ -202,3 +214,5 @@ http://127.0.0.1:5000
 - Restructured the project using an application factory and blueprints
 - Added database migrations with Flask-Migrate
 - Added a JSON REST API covering all CRUD operations
+- Added user accounts and scoped applications to their owner
+- All API endpoints require authentication. Unauthenticated requests return 401 with a JSON error body.
