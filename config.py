@@ -10,9 +10,10 @@ class Config:
 
 class TestConfig(Config):
     """Configuration for the test suite.
-    
+
     Inherits everything from Config, then points the app at a separate
-    database so tests never touch real data.
+    database so tests never touch real data. Uses .get() because this class
+    is imported in production, where TEST_DATABASE_URL doesn't exist.
     """
-    SQLALCHEMY_DATABASE_URI = os.environ["TEST_DATABASE_URL"]
+    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL")
     TESTING = True
