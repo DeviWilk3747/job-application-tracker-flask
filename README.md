@@ -171,6 +171,32 @@ Then open the following address in a browser:
 http://127.0.0.1:5000
 ```
 
+## Running the Tests
+
+The test suite uses pytest and runs against a separate database.
+
+Create the test database:
+
+```bash
+createdb job_tracker_test
+```
+
+Add the connection string to your `.env`:
+
+```text
+TEST_DATABASE_URL=postgresql://youruser@localhost:5432/job_tracker_test
+```
+
+Run the suite:
+
+```bash
+pytest -v
+```
+
+Tests cover authentication, input validation, HTTP status codes, and
+cross-user data isolation. Each test runs against freshly created tables that
+are dropped afterwards, so tests never share state.
+
 ## What I Learned
 - How Flask routes handle GET and POST requests
 - How to build CRUD functionality
@@ -216,3 +242,4 @@ http://127.0.0.1:5000
 - Added a JSON REST API covering all CRUD operations
 - Added user accounts and scoped applications to their owner
 - All API endpoints require authentication. Unauthenticated requests return 401 with a JSON error body.
+- Automated tests with pytest

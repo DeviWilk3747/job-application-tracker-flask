@@ -98,3 +98,54 @@ def test_PUT_updates_application(auth_client):
 
     assert data["job_title"] == "Senior Backend Engineer"
     assert data["status"] == "Interviewing"
+
+def test_delete_application(auth_client):
+    """Deleting an application returns 204 and the record is gone."""
+    response = auth_client.post("/api/applications", json={
+        "company": "Stripe",
+        "job_title": "Backend Engineer",
+        "date_applied": "2026-08-01",
+        "status": "Applied"
+    })
+    assert response.status_code == 201
+    application_id = response.get_json()["id"]
+
+    response = auth_client.delete(f"/api/applications/{application_id}")
+    assert response.status_code == 204
+
+    # Verify it's actually gone, not just reported as deleted
+    response = auth_client.get(f"/api/applications/{application_id}")
+    assert response.status_code == 404
+
+def test_create_applications_rejects_invalid_dates(auth_client):
+    """An invalid date should be rejected with 400, not saved"""
+    response = auth_client.post("/api/applications", json={
+        "company": "Stripe",
+        "job_title": "Backend Engineer",
+        "date_applied": "not-a-date",
+        "status": "Applied"
+    })
+
+    assert response.status_code == 400
+    assert "date_applied" in response.get_json()["error"]
+
+def test_user_cannot_update_another_users_application(auth_client, other_client):
+    """A user must not be able to modify another user's application."""
+    # Second user creates an application
+    response = other_client.post("/api/applications", json={
+        "company": "Stripe",
+        "job_title": "Backend Engineer",
+        "date_applied": "2026-08-01",
+        "status": "Applied"
+    })
+    assert response.status_code == 201
+    other_id = response.get_json()["id"]
+
+    # Attempting to update it directly should look like it doesn't exist
+    response = auth_client.put(f"/api/applications/{other_id}", json={
+        "company": "Hacked",
+        "job_title": "Backend Engineer",
+        "date_applied": "2026-08-01",
+        "status": "Offer"
+    })
+    assert response.status_code == 404
